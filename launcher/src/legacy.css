@@ -1,0 +1,13 @@
+#legacy-presets{margin-bottom:24px;padding:0 6px}
+#legacy-presets h2{margin:0 0 10px;font-size:16px}
+.legacy-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.legacy-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;text-align:start;cursor:pointer;color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,.18);border-inline-start:5px solid #4fd8ff;background:rgba(20,8,48,.62)}
+.legacy-card span,.legacy-card small{font-size:12px;opacity:.85}
+.legacy-card em{font-style:normal;font-size:11px;font-weight:800;color:#2b1a00;background:#ffd86b;border-radius:99px;padding:2px 8px}
+.legacy-card.missing small{color:#ffb3bd;opacity:1}
+.legacy-card[aria-pressed="true"]{background:linear-gradient(135deg,#c8143c,#7a0f46);border-color:#ffd86b}
+.legacy-card:disabled{opacity:.55;cursor:default}
+.legacy-note{margin:8px 0;font-size:13px;color:#ffd86b}
+@media(max-width:1000px){.legacy-cards{grid-template-columns:1fr}}
+/* Legacy engines have no offline shader preparation. */
+html[data-compat] :is([data-process="shaders"],#prepare-play){display:none!important}
