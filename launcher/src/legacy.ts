@@ -52,7 +52,7 @@ export function applyLegacy(mode: Mode): void {
     launch: {
       compat: mode, console: 'series-s', alunaPlus: false, resolution: '1280x720', streamBudget: nort ? 1500 : 1400,
       cardBudget: nort ? 3600 : 3400, keptMipsMb: 64, lowVramRt: false, mipBias: null, dlssPreset: 'default',
-      dlssInt8: 'off', useMfgUnlocker: false, weatherFix: true, vsync: false, allowTearing: false,
+      dlssInt8: 'off', weatherFix: true, vsync: false, allowTearing: false,
     },
     settings: offered({
       ...detail,

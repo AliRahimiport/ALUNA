@@ -78,16 +78,14 @@ impl Legacy {
         if let Some(name) = self.exe.file_name() {
             // The prebuilt legacy engines can open framed: cover the monitor for them.
             let name = name.to_os_string();
+            // F5 colour presets for an engine without them.
+            crate::aluna_fx::external(name.to_string_lossy().into_owned());
             std::thread::spawn(move || fullscreen::watch(&name));
         }
         for key in [
-            "LARP_DLSS_PATH",
-            "LARP_STREAMLINE_DIR",
             "LARP_DLSS_INT8",
             "LARP_DLSS_INT8_DIR",
             "LARP_DLSS_INT8_FG",
-            "LARP_MFG_UNLOCKER",
-            "LARP_MODS_DIR",
         ] {
             child.env_remove(key);
         }
@@ -95,7 +93,6 @@ impl Legacy {
         for (key, value) in [
             ("LARP_RT", "none"),
             ("LARP_CLAMP_HDR", "1"),
-            ("LARP_NO_MODS", "1"),
             ("LARP_RT_MINIMIZE_MEMORY", "1"),
             ("LARP_RT_POSITIONS_MB", "128"),
             ("LARP_RT_FAST_TRACE", "0"),
@@ -109,6 +106,16 @@ impl Legacy {
         }
         if self.mode == "nort" {
             child.env("LARP_RDNA1_AMBIENT", "0.85");
+            // ALUNA's F9/F10 colours (Theme::ALUNA_PANEL in larp-overlay).
+            child.env(
+                "LARP_OVERLAY_THEME",
+                "ember;bg=#0f3d2e;bg-elevated=#15503c;surface=#1c624a;surface-hover=#22705a;\
+                 border=#35896b;border-strong=#e8c15a;fg=#fffaf0;fg-muted=#e8f5ea;fg-subtle=#bcdac6;\
+                 accent=#ffd35a;accent-fg=#3a1204;ok=#a8ffcf;warn=#ffe59a;danger=#ffa3a3",
+            );
+        } else {
+            // The GTX 10 engine only has named panel colours; forest is the closest.
+            child.env("LARP_PANEL_COLOR", "forest");
         }
     }
 }

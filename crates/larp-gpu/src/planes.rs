@@ -34,6 +34,10 @@ cbuffer Params : register(b0) {
     float paper_white_nits;
     uint flags;
     float reduction;
+    float sharp;
+    float4 look;
+    float4 shade;
+    float4 gain;
 };
 struct Corner {
     float4 at : SV_Position;
@@ -44,6 +48,15 @@ Corner corner(uint i : SV_VertexID) {
     c.uv = float2(float(i & 1), float(i >> 1)) * 2.0;
     c.at = float4(c.uv.x * 2.0 - 1.0, 1.0 - c.uv.y * 2.0, 0.0, 1.0);
     return c;
+}
+float3 aluna(float3 c, float2 uv) {
+    c = c * gain.rgb * look.z;
+    c += shade.rgb * (1.0 - saturate(c));
+    c = lerp(dot(c, float3(0.2126, 0.7152, 0.0722)).xxx, c, look.x);
+    c = (c - 0.5) * look.y + 0.5;
+    c = c * (1.0 - shade.w) + shade.w;
+    c *= 1.0 - look.w * smoothstep(0.3, 0.75, distance(uv, 0.5.xx));
+    return max(c, 0.0);
 }
 float4 correct_scene(Corner c) : SV_Target {
     float4 col = plane.Sample(stretch, c.uv);
@@ -58,6 +71,26 @@ float4 correct_scene(Corner c) : SV_Target {
         rgb += lift * (float3(0.0, 0.0, 1.0) - (hdr ? 0.0593 : 0.0722));
         if (lift > 0.0 || srgb_view)
             col.rgb = hdr ? nits_to_pq(rgb) : linear_to_srgb(rgb);
+    }
+    if (gain.w > 0.0) {
+        bool hdr = (flags & 1u) != 0u;
+        bool srgb_view = (flags & 4u) != 0u;
+        // Graded on the encoded picture; in HDR, relative to paper white.
+        float3 e = hdr ? pow(max(pq_to_nits(col.rgb) / paper_white_nits, 0.0), 1.0 / 2.2)
+                       : (srgb_view ? linear_to_srgb(col.rgb) : col.rgb);
+        if (sharp > 0.0) {
+            float2 size;
+            plane.GetDimensions(size.x, size.y);
+            float2 t = 1.0 / size;
+            float3 around = plane.Sample(stretch, c.uv + float2(t.x, 0)).rgb + plane.Sample(stretch, c.uv - float2(t.x, 0)).rgb
+                          + plane.Sample(stretch, c.uv + float2(0, t.y)).rgb + plane.Sample(stretch, c.uv - float2(0, t.y)).rgb;
+            // The difference from the neighbours, held small so edges get no halo.
+            float3 more = clamp((plane.Sample(stretch, c.uv).rgb - around * 0.25) * sharp * 1.5, -0.08, 0.08);
+            e = max(e + (hdr || srgb_view ? more : more * 0.5), 0.0);
+        }
+        e = aluna(e, c.uv);
+        col.rgb = hdr ? nits_to_pq(pow(e, 2.2) * paper_white_nits)
+                      : (srgb_view ? srgb_to_linear(saturate(e)) : saturate(e));
     }
     return col;
 }
@@ -138,7 +171,7 @@ impl Pass {
                     Constants: D3D12_ROOT_CONSTANTS {
                         ShaderRegister: 0,
                         RegisterSpace: 0,
-                        Num32BitValues: 3,
+                        Num32BitValues: 16,
                     },
                 },
                 ShaderVisibility: D3D12_SHADER_VISIBILITY_PIXEL,
@@ -351,11 +384,14 @@ fn draw(
         } else {
             0.0
         };
-        let constants = [
-            crate::hdr::paper_white().to_bits(),
-            flags,
-            reduction.to_bits(),
-        ];
+        let mut constants = [0u32; 16];
+        constants[..3].copy_from_slice(&[crate::hdr::paper_white().to_bits(), flags, reduction.to_bits()]);
+        if matches!(layer, Layer::Corrected(_)) {
+            constants[3] = crate::aluna_fx::sharpness().to_bits();
+            for (to, from) in constants[4..].iter_mut().zip(crate::aluna_fx::params()) {
+                *to = from.to_bits();
+            }
+        }
         list.SetGraphicsRoot32BitConstants(1, constants.len() as u32, constants.as_ptr().cast(), 0);
         list.OMSetRenderTargets(1, Some(&target), false, None);
         list.RSSetViewports(&[D3D12_VIEWPORT {

@@ -121,6 +121,11 @@ pub enum Target {
 }
 
 impl SettingsView {
+    /// Scrolls so that the selected setting is in view.
+    pub fn reveal_selected(&mut self) {
+        self.scroll = layout::List::new(self).scroll_to(self.selected);
+    }
+
     pub fn draw(&self, theme: &Theme, scale: f32) -> Picture {
         self.draw_with_opacity(theme, scale, 100)
     }

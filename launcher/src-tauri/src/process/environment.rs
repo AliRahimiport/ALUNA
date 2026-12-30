@@ -213,6 +213,18 @@ struct LaunchAdapter<'a> {
 // Windows normally inherits unmanaged variables without copying them
 // onto Command. A wrapped launch uses a captured environment instead.
 // Explicit child settings take precedence on either platform.
+/// Point an engine that lives in a subfolder at ALUNA's own `mods` folder.
+/// An extra mods folder chosen by the player, or mods turned off, wins.
+pub(crate) fn default_mods(child: &mut Command, root: &Path) {
+    let decided = child.get_envs().any(|(key, value)| {
+        value.is_some() && (key == NATIVE_MODS_OVERRIDE || key == "LARP_MODS_DIR")
+    });
+    let mods = root.join("mods");
+    if !decided && mods.is_dir() {
+        child.env("LARP_MODS_DIR", mods);
+    }
+}
+
 fn audio_defaults(child: &mut Command, inherited: impl Fn(&str) -> bool) {
     for (key, value) in [("LARP_AUDIO_BUFFER_MS", "150"), ("LARP_AUDIO_MMCSS", "1")] {
         let configured = child.get_envs().any(|(name, _)| name.eq_ignore_ascii_case(key));
@@ -628,6 +640,8 @@ fn build_for_adapter(
     }
     if let Some(engine) = &legacy {
         engine.apply(&mut child);
+        // These engines only look for `mods` beside their own exe.
+        default_mods(&mut child, root);
     }
     Ok(child)
 }

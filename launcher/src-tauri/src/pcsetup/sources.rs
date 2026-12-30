@@ -35,21 +35,9 @@ pub fn find_saves(
     configs: &[PathBuf],
     launcher: Option<&Path>,
 ) -> Vec<SaveSource> {
-    let Some(previous) = previous else {
-        return collect_sources(current, Vec::new(), extra);
-    };
-    let mut candidates: Vec<_> = previous
-        .into_iter()
-        .map(|dir| (dir, FORMER.to_owned()))
-        .collect();
-    // Nobody asked for these. A path in some file must not make the launcher
-    // contact another machine.
-    let found = own_candidates(configs, launcher)
-        .into_iter()
-        .map(|dir| (dir, "Another ALUNA folder".to_owned()))
-        .chain(crate::platform::save_candidates());
-    candidates.extend(found.filter(|(dir, _)| fixed_drive(dir)));
-    collect_sources(current, candidates, extra)
+    // ALUNA looks only at its own folder, and at one the player picks by hand.
+    let _ = (previous, configs, launcher);
+    collect_sources(current, Vec::new(), extra)
 }
 
 /// The data folders other copies of the launcher used. A release unpacked

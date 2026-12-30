@@ -31,6 +31,7 @@ use std::time::SystemTime;
 mod shader_output;
 
 fn main() {
+    aluna_version_res();
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=build_support/shader_output.rs");
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
@@ -181,7 +182,8 @@ fn compile_pending(jobs: Vec<(&Path, PathBuf, &str, &str)>, failed: &mut Vec<Str
 }
 
 fn replacements() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap();
+    let manifest = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    let repo = Path::new(&manifest).ancestors().nth(2).unwrap();
     let shaders = repo.join("shaders");
     let sources = shaders.join("replace");
     let out = repo.join("target").join("shader-replace");
@@ -249,3 +251,5 @@ fn replacements() {
     assert!(failed.is_empty(), "replacement shaders:\n{}", failed.join("\n"));
     stage_replacements(&out, &built);
 }
+
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/aluna_version_res.rs"));

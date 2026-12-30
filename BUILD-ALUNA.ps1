@@ -36,4 +36,5 @@ if (Test-Path 'mfg-custom\MFGUnlocker.dll') {
     New-Item -ItemType Directory -Force "$out\mfg" | Out-Null
     Copy-Item 'mfg-custom\MFGUnlocker.dll' "$out\mfg\MFGUnlocker.dll" -Force
 }
+& .\BUILD-NATIVE.ps1 -Out $out
 Write-Host "Done: $((Resolve-Path $out).Path)\ALUNA.exe" -ForegroundColor Green

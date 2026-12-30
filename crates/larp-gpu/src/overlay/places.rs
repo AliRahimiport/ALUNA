@@ -325,7 +325,7 @@ pub(crate) fn menu_shown() -> bool {
 }
 
 pub(crate) fn shown() -> bool {
-    SHOWN.load(Ordering::Acquire) != 0
+    SHOWN.load(Ordering::Acquire) != 0 || super::copy::trophy_on()
 }
 
 #[cfg(test)]

@@ -1,5 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+#[path = "../../../crates/larp-gpu/src/aluna_fx.rs"]
+#[allow(dead_code)]
+mod aluna_fx;
 mod benchmark;
 mod bindings;
 mod budget;
@@ -14,6 +18,8 @@ mod memory;
 mod mods;
 mod pcsetup;
 mod platform;
+mod native;
+mod trophies;
 mod nvcache;
 mod playtime;
 mod process;
@@ -197,7 +203,7 @@ fn load_when_available(state: &Launcher, waiting: impl FnOnce()) -> Reply<Bootst
             settings_write(&state.settings_io)?
         }
     };
-    let config_path = state.base.join("launcher-config.json");
+    let config_path = state.base.join("ALUNA-settings.json");
     let first_run = first_run::no_config(&config_path);
     let (config, notice) = match Config::load(&state.base) {
         Ok(config) => (config, None),
@@ -206,7 +212,7 @@ fn load_when_available(state: &Launcher, waiting: impl FnOnce()) -> Reply<Bootst
     Ok(Bootstrap {
         platform: platform::capabilities(&state.base, &config),
         first_run: first_run && notice.is_none(),
-        app_version: updater::CURRENT_VERSION.to_owned(),
+        app_version: "0.4".to_owned(),
         system_language: config::system_language(),
         config,
         config_path,
@@ -315,7 +321,7 @@ fn updater_webview_reload_can_bootstrap_after_a_failed_install() {
     });
     assert_eq!(failure.unwrap_err().to_string(), "failed to restart");
     let boot = reloaded.unwrap().join().unwrap().unwrap();
-    assert_eq!(boot.config_path, state.base.join("launcher-config.json"));
+    assert_eq!(boot.config_path, state.base.join("ALUNA-settings.json"));
 }
 
 #[test]
@@ -353,7 +359,7 @@ fn updater_drains_saves_rejects_late_writes_and_reopens_only_on_failure() {
 fn updater_success_rejects_late_operations_and_cannot_be_thawed_by_a_retry() {
     let temp = tempfile::tempdir().unwrap();
     let state = Launcher::new(temp.path().to_owned());
-    let path = state.base.join("launcher-config.json");
+    let path = state.base.join("ALUNA-settings.json");
     let original = br#"{"language":"obsolete"}"#;
     fs::write(&path, original).unwrap();
 
@@ -1050,84 +1056,21 @@ fn finish_close(
     Ok(true)
 }
 
-/// ALUNA keeps its own folder. The first start copies the old shared VODKA
-/// folder once; the original is only read, never changed.
-fn import_vodka_folder(own: &Path) -> Result<()> {
-    let old = own.with_file_name("app.skuza.vodka");
-    if own.join("launcher-config.json").exists() || !old.join("launcher-config.json").is_file() {
-        return Ok(());
-    }
-    // Copy to a temporary folder first, so an interrupted copy is retried.
-    let staging = own.with_file_name("ALUNA.importing");
-    if staging.exists() {
-        std::fs::remove_dir_all(&staging)?;
-    }
-    copy_tree(&old, &staging, false)?;
-    // Saved absolute paths must point at the copy, not at the old folder.
-    for entry in std::fs::read_dir(&staging)? {
-        let path = entry?.path();
-        if !path.is_file() || path.extension().is_none_or(|ext| ext != "json") {
-            continue;
-        }
-        if let Ok(mut json) = serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path)?) {
-            move_paths(&mut json, &old, own);
-            std::fs::write(&path, serde_json::to_vec_pretty(&json)?)?;
-        }
-    }
-    let _ = std::fs::remove_dir(own); // succeeds only when empty
-    std::fs::rename(&staging, own)?;
-    Ok(())
-}
-
-fn copy_tree(from: &Path, to: &Path, optional: bool) -> Result<()> {
-    std::fs::create_dir_all(to)?;
-    for entry in std::fs::read_dir(from)? {
-        let entry = entry?;
-        let (name, kind, target) = (entry.file_name(), entry.file_type()?, to.join(entry.file_name()));
-        if kind.is_symlink() || name == "instance" {
-            continue;
-        }
-        // Browser files can be locked while VODKA is open; skipping one is harmless.
-        let optional = optional || name == "webview";
-        let result = if kind.is_dir() {
-            copy_tree(&entry.path(), &target, optional)
-        } else {
-            std::fs::copy(entry.path(), &target).map(|_| ()).map_err(Into::into)
-        };
-        if !optional {
-            result?;
-        }
-    }
-    Ok(())
-}
-
-fn move_paths(value: &mut serde_json::Value, old: &Path, new: &Path) {
-    match value {
-        serde_json::Value::String(text) => {
-            if let Ok(rest) = Path::new(text.as_str()).strip_prefix(old) {
-                let moved = if rest.as_os_str().is_empty() { new.to_owned() } else { new.join(rest) };
-                *text = moved.to_string_lossy().into_owned();
-            }
-        }
-        serde_json::Value::Array(items) => items.iter_mut().for_each(|item| move_paths(item, old, new)),
-        serde_json::Value::Object(map) => map.values_mut().for_each(|item| move_paths(item, old, new)),
-        _ => {}
-    }
-}
-
 fn setup_launcher(app: &AppHandle) -> Result<()> {
     use anyhow::Context as _;
     let exe = shortcut::launcher_path(app).context("Finding the launcher program")?;
     let base = platform::base_dir(&exe, || {
         let own = app.path().app_config_dir().context("Finding the settings folder")?;
         // Copying old VODKA settings is optional: it must never stop the start.
-        if let Err(error) = import_vodka_folder(&own) {
-            eprintln!("Old VODKA settings were not imported: {error:#}");
-        }
         std::fs::create_dir_all(&own)
             .with_context(|| format!("Creating the settings folder {}", own.display()))?;
         Ok(own)
     })?;
+    // The settings file carries ALUNA's name; the earlier one is copied once and kept.
+    let (old, new) = (base.join("launcher-config.json"), base.join("ALUNA-settings.json"));
+    if !new.exists() && old.is_file() && let Err(error) = std::fs::copy(&old, &new) {
+        eprintln!("The earlier settings file was not copied: {error}");
+    }
     app.manage(Launcher::new(base));
     instance::enter(app).context("Preparing the single-window lock (AppData\\Local\\ALUNA)")?;
     if platform::UPDATES { updater::cleanup_old_launcher(); }
@@ -1213,6 +1156,8 @@ fn main() {
             playtime::playtime_seconds,
             playtime::reset_playtime,
             nvcache::clear_nvidia_cache,
+            native::launch_native,
+            trophies::list_trophies,
             developer_mode_enabled,
             open_developer_settings,
             save_settings,
@@ -1275,7 +1220,7 @@ fn main() {
 // on a new player's PC just because a folder happens to exist there.
 #[cfg(any(windows, test))]
 fn use_legacy_directory(dir: &Path, debug: bool) -> bool {
-    dir.join("launcher-config.json").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
+    dir.join("ALUNA-settings.json").is_file() || dir.join("launcher-config.json").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
 }
 
 #[test]
@@ -1291,7 +1236,7 @@ fn release_only_reuses_an_existing_legacy_configuration() {
 }
 
 fn portable_directory(dir: &Path) -> bool {
-    dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file()
+    dir.join("ALUNA-settings.json").is_file() || dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file()
 }
 
 #[test]

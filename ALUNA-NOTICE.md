@@ -24,3 +24,7 @@ ALUNA 0.3 (later): original splash art restored with layered effects; F9/F10 use
 December 2026: "Nova" launcher layout, black and gold F9/F10 colours, PGO build script, ALUNA-Smooth.cmd (deferred lists off; default follows Tequila 0.5's finding, GPL-3.0-or-later, as an opt-in test).
 
 December 26 2026: Christmas "Noel" launcher and F9/F10 colours. Launcher start no longer fails on the optional VODKA settings import; errors name the failing step. WebView recovery profile and title-heap residency priority ported from vodka-continued 1.1.2 Beta 2 (GPL-3.0-or-later; the latter after Darner PR 1180 by Baphomet).
+
+ALUNA (2026-12-29): the panel mark is now an "A", panels start on the right, ALUNA colours, visible names changed, new native screen and entry sound, the launcher no longer looks in other folders for saves or settings.
+
+ALUNA (2026-12-29): the native engine is now that of Tequila 0.8.2 (GPL-3.0-or-later, see engine-native/ATTRIBUTION.md), with ALUNA names, colours and mark.

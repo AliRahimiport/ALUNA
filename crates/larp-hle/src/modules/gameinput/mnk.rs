@@ -863,7 +863,7 @@ impl FlightControls {
         let occupied = |vk, include_look| {
             // Host shortcuts and the sensitivity brackets run before gameplay sampling
             // or change modes. They cannot supply a reliable flight control.
-            if matches!(vk, 0x74 | 0x75 | 0x77 | 0xDB | 0xDD) || super::shortcut(vk) {
+            if matches!(vk, 0x74 | 0x75 | 0x76 | 0x77 | 0xDB | 0xDD) || super::shortcut(vk) {
                 return true;
             }
             yaw.into_iter().chain([b.right_stick_mouse])
@@ -3942,9 +3942,9 @@ pub(crate) fn window_message(hwnd: *mut std::ffi::c_void, message: u32, wparam: 
             let is_repeat = (lparam & (1 << 30)) != 0;
             if !is_repeat && !MENU_OPEN.load(Relaxed) && !super::is_perf_key(wparam as u8) {
                 match wparam {
-                    0x74 /* VK_F5 */ => {
+                    0x76 /* VK_F7 */ => {
                         let next = !FORCE_ON_FOOT_MODE.fetch_xor(true, std::sync::atomic::Ordering::SeqCst);
-                        tracing::info!(active = next, "mouse and keyboard: force on-foot mode toggled (F5)");
+                        tracing::info!(active = next, "mouse and keyboard: force on-foot mode toggled (F7)");
                     }
                     0x75 /* VK_F6 */ => {
                         let unlocked = !USER_UNLOCKED.fetch_xor(true, std::sync::atomic::Ordering::SeqCst);

@@ -1,0 +1,33 @@
+#aluna-nova{position:fixed;inset:0;z-index:900;display:none;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#4a148c,#22074a 45%,#0a0118);color:#f6ecff;direction:rtl;user-select:none}
+html[data-engine=native] #aluna-nova{display:grid;place-items:center;animation:nv-in .9s cubic-bezier(.2,.8,.2,1)}
+html[data-engine=native] body>:not(#aluna-nova):not(#boot-splash):not(dialog){visibility:hidden}
+#aluna-nova .nv-sky{position:absolute;inset:0;width:100%;height:100%}
+#aluna-nova .nv-glass{display:block;width:100%;aspect-ratio:1056/340;filter:drop-shadow(0 0 26px #a44dffaa);}
+.nv-aurora{position:absolute;inset:-30%;background:conic-gradient(from 0deg,transparent,#b14dff33,transparent,#ff4de133,transparent,#7a4dff22,transparent);filter:blur(60px);animation:nv-spin 24s linear infinite}
+.nv-center{position:relative;width:min(92vw,1100px);text-align:center;perspective:900px}
+.nv-float{animation:nv-float 6s ease-in-out infinite}
+.nv-ring{position:absolute;pointer-events:none;left:50%;top:30%;width:105%;aspect-ratio:3.4;border:1px solid #d9a6ff66;border-radius:50%;translate:-50% -50%;rotate:-8deg;box-shadow:0 0 30px #b44dff44}
+.nv-ring::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 25px 8px #c46bff;offset-path:ellipse(50% 50% at 50% 50%);animation:nv-orbit 7s linear infinite}
+.nv-tag{letter-spacing:.6em;direction:ltr;opacity:.75;margin:0 0 34px}
+.nv-buttons{display:flex;flex-direction:column;align-items:center;gap:18px;position:relative}
+#aluna-nova button{font:inherit;color:inherit;cursor:pointer;border:1px solid #e3c4ff88;background:linear-gradient(#ffffff30,#7a1bd033);box-shadow:inset 0 1px 0 #fff8,0 8px 30px #8a1cff66;border-radius:99px;backdrop-filter:blur(8px);transition:scale .2s,box-shadow .2s}
+#aluna-nova button:hover{scale:1.06;box-shadow:inset 0 1px 0 #fff,0 0 45px #b95cffcc}
+#aluna-nova .nv-play{font-size:26px;font-weight:800;padding:14px 90px;animation:nv-glow 2.4s ease-in-out infinite}
+#aluna-nova .nv-play:disabled{opacity:.6;cursor:wait;scale:1}
+#aluna-nova .nv-classic{padding:8px 36px}
+.nv-bar{position:absolute;top:0;left:0;right:0;height:40px;display:flex;direction:ltr;justify-content:flex-end;gap:6px;padding:6px;z-index:2}
+#aluna-nova .nv-bar button{width:34px;height:28px;padding:0;border-radius:8px}
+#aluna-nova.nv-still *,#aluna-nova.nv-still *::after,#aluna-nova.nv-still{animation-play-state:paused!important;transition:none!important}
+#aluna-nova.nv-still .nv-aurora{display:none}
+@keyframes nv-in{from{opacity:0;scale:1.25;filter:brightness(3) blur(14px)}}
+@keyframes nv-spin{to{rotate:360deg}}
+@keyframes nv-float{50%{translate:0 -14px}}
+@keyframes nv-orbit{to{offset-distance:100%}}
+@keyframes nv-glow{50%{box-shadow:inset 0 1px 0 #fff,0 0 55px #a63dffaa}}
+.nv-tag{text-shadow:0 0 18px #b95cff}
+.nv-float{animation:nv-float 6s ease-in-out infinite,nv-breathe 4.2s ease-in-out infinite}
+.nv-ring{animation:nv-sway 11s ease-in-out infinite}
+.nv-tag{animation:nv-shine 3.5s ease-in-out infinite}
+@keyframes nv-breathe{50%{scale:1.035}}
+@keyframes nv-sway{50%{rotate:5deg;scale:1.04}}
+@keyframes nv-shine{50%{letter-spacing:.85em;text-shadow:0 0 30px #e3a6ff}}

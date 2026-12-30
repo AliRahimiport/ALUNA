@@ -3121,6 +3121,8 @@ impl Hub {
             Default::default()
         };
         let chord = host_pad.buttons & (VIEW | MENU) == (VIEW | MENU) && menu_chord(&pads, hid_ps_pad);
+        // ALUNA's colour menu takes the pad while it is open.
+        let fx_pad = larp_gpu::aluna_fx::pad(host_pad.buttons);
         let was_open = mnk::menu_open();
         let (mut pad, keys, menu_block) = if !focused && crate::settings::suspend() {
             (None, Vec::new(), 0)
@@ -3164,6 +3166,7 @@ impl Hub {
             larp_gpu::framewarp::record_stick(pad.right_x, pad.right_y);
             pad
         });
+        let pad = pad.map(|p| if fx_pad { PadState::default() } else { p });
         let events = state.poll(&self.devices, pad, pad_moved.is_some(), keys);
         drop(state);
         if was_open != mnk::menu_open() {

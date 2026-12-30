@@ -1,3 +1,4 @@
+import { flushPendingWrites } from './flush'
 import { graphicsPresets, matchesPreset } from './graphics-presets'
 import { gameFileWarning, graphicsSummary } from './pages/play'
 import { icons, pathsReady } from './controls'
@@ -7,10 +8,14 @@ import { updateShaderDrawer } from './pages/play'
 import { playWhenDone, shadersReady } from './preparation'
 import { el, formatDuration, tx } from './render'
 import { state } from './state'
+import './trophies'
 import { invoke } from '@tauri-apps/api/core'
 import { confirmAction } from './confirm'
 import { esc } from './ui'
 import { updateMenu } from './updates'
+import { listen } from '@tauri-apps/api/event'
+import { novaRunning, showNova } from './nova'
+import { nativeOverrides } from './native-settings'
 
 function actionbar(): string {
   return `<footer class="actionbar">
@@ -30,6 +35,10 @@ function actionbar(): string {
     </label>
     <div class="key-hints" id="key-hints"></div>
     <button type="button" class="btn" id="nv-cache">${tx('Clear NVIDIA shader cache')}</button>
+    <div class="engine-switch" role="radiogroup" aria-label="Engine">
+      <button type="button" role="radio" data-engine="classic">CLASSIC</button>
+      <button type="button" role="radio" data-engine="native">NATIVE</button>
+    </div>
     <div class="launch-group">
       <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch" disabled>
         ${icons.play}<span>${tx('Play')}</span>
@@ -158,3 +167,39 @@ document.addEventListener('click', async event => {
   button.disabled = false
   await confirmAction(t('Clear NVIDIA shader cache'), `<p>${esc(message)}</p>`, t('OK'))
 })
+
+let engine = localStorage.getItem('aluna-engine') === 'native' ? 'native' : 'classic'
+function paintEngine() {
+  document.querySelectorAll<HTMLElement>('button[data-engine]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.engine === engine)))
+  document.documentElement.dataset.engine = engine
+}
+queueMicrotask(() => { paintEngine(); showNova(engine === 'native', false) })
+void listen('native-exit', () => novaRunning(false))
+void listen<string>('native-failed', event => {
+  void confirmAction('ALUNA NATIVE', `<p style="white-space:pre-wrap">${esc(String(event.payload))}</p>`, t('OK'))
+})
+// Capture phase: the Native screen's buttons never reach the classic handlers.
+document.addEventListener('click', event => {
+  const target = event.target as Element
+  const choice = target.closest<HTMLElement>('button[data-engine]')
+  if (choice) {
+    const next = choice.dataset.engine!
+    const entering = next === 'native' && engine !== 'native'
+    engine = next
+    localStorage.setItem('aluna-engine', engine)
+    paintEngine()
+    showNova(engine === 'native', entering)
+    return
+  }
+  if (engine !== 'native' || !target.closest('[data-nv="play"], #topbar-launch')) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (!state.config) return
+  novaRunning(true)
+  flushPendingWrites()
+    .then(() => invoke('launch_native', { config: state.config, native: nativeOverrides() }))
+    .catch(error => {
+      novaRunning(false)
+      return confirmAction('ALUNA NATIVE', `<p style="white-space:pre-wrap">${esc(String(error))}</p>`, t('OK'))
+    })
+}, true)

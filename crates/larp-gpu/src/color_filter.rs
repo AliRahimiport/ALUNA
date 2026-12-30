@@ -57,9 +57,12 @@ impl Filter {
         size: [u32; 2],
         format: DXGI_FORMAT,
     ) -> Option<Arc<HostTexture>> {
+        // Non-zero draws the pass: the yellow filter or an ALUNA preset.
+        let fx = crate::aluna_fx::params()[11] > 0.0;
         let percent = reduction_percent();
+        let wanted = percent != 0 || fx;
         if self.fence.is_none() {
-            if percent == 0 {
+            if !wanted {
                 return None;
             }
             // SAFETY: a fence for our own lists on the graphics queue.
@@ -79,7 +82,7 @@ impl Filter {
                 "colour filter: device removed while checking the submission fence"
             ));
         }
-        if percent == 0 {
+        if !wanted {
             if finished >= self.sent {
                 *self = Self::default();
             }

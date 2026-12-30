@@ -93,10 +93,6 @@ function dismissSplashNow(): void {
   splashDismissed = true
   const splash = el('boot-splash')
   if (!splash) return
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    splash.remove()
-    return
-  }
   splash.classList.add('is-leaving')
   const cleanup = () => splash.remove()
   splash.addEventListener('transitionend', cleanup, { once: true })
@@ -105,10 +101,6 @@ function dismissSplashNow(): void {
 
 function scheduleSplashDismiss(): void {
   if (!splashDismissRequested || splashDismissed) return
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    dismissSplashNow()
-    return
-  }
   if (splashStartedAt === null) return
   // Dissolve as soon as Dawn's 483ms animation completes (no extra hold).
   const remaining = Math.max(0, 5000 - (performance.now() - splashStartedAt))
@@ -118,11 +110,6 @@ function scheduleSplashDismiss(): void {
 function startBootSplash(): void {
   const splash = el('boot-splash')
   if (!splash || splashDismissed || splashStartedAt !== null) return
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    splashStartedAt = performance.now()
-    scheduleSplashDismiss()
-    return
-  }
   const begin = () => {
     if (splashDismissed || splashStartedAt !== null) return
     splash.classList.add('is-playing')
@@ -1056,7 +1043,7 @@ function mountShell(): void {
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
             aria-selected="${id === primaryTab()}">${navIcon(id)}<span class="nv-label">${tx(id)}</span>
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
-          </button>`).join('')}
+          </button>${id === 'Mods' ? `<button class="nv" type="button" id="trophy-open"><span class="nv-icon">🏆</span><span class="nv-label">Trophies</span></button>` : ''}`).join('')}
         </nav>
         <div class="grow" data-tauri-drag-region></div>
         <div class="rail-links">

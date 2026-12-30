@@ -72,6 +72,7 @@ pub mod xefg;
 mod fsrfg;
 mod cache_gc;
 pub mod capture;
+pub mod aluna_fx;
 pub mod color_filter;
 pub mod console;
 pub mod copyback;

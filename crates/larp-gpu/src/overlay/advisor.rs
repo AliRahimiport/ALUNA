@@ -611,7 +611,7 @@ impl Diagnosis {
                 (what.into(), Some(format!("{:.1} GB left", gb(left))), "Close background apps")
             }
             Self::CompilingShaders { left } => (
-                "Preparing shaders".into(),
+                "ALUNA is preparing shaders".into(),
                 Some(format!("{} left", larp_overlay::count(left))),
                 "Stutters should ease when this finishes",
             ),
@@ -871,7 +871,7 @@ impl Cause {
                 "The game may stutter or crash. Close background apps.".into(),
             ),
             Self::Shaders { left } => (
-                format!("Preparing shaders, {} left", larp_overlay::count(left)),
+                format!("ALUNA is preparing shaders, {} left", larp_overlay::count(left)),
                 "The game may stutter or show objects late until the shaders are ready.".into(),
             ),
         };

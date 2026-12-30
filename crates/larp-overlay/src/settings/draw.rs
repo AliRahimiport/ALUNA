@@ -286,7 +286,7 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&String::from("ALUNA 0.3"), style, 240.0);
+    let version = fit(&String::from("ALUNA 0.4"), style, 240.0);
     let end = EDGE + text(c, EDGE, y, &version, style, t.muted);
     widgets::equalizer(c, Point::new(end + 10.0, y + 7.0));
     let left = end + 52.0;

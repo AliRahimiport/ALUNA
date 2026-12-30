@@ -220,6 +220,48 @@ impl Drop for Batch {
     }
 }
 
+// ALUNA: the unlocked trophy's notice, bottom middle, for five seconds.
+struct Trophy {
+    picture: Picture,
+    until: std::time::Instant,
+    ready: Option<((u32, u32), Arc<Prepared>)>,
+}
+static TROPHY: Mutex<Option<Trophy>> = Mutex::new(None);
+
+pub(super) fn trophy_on() -> bool {
+    TROPHY.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|t| std::time::Instant::now() < t.until)
+}
+
+/// Shows the notice with the trophy's icon (64 x 64 RGB) at its left.
+pub fn show_trophy(id: u32, heading: &str, name: &str) {
+    use larp_overlay::{Notice, Theme};
+    const ICONS: &[u8] = include_bytes!("trophy-icons.bin");
+    let text = Notice::Progress { headline: heading.to_owned(), detail: Some(name.to_owned()), done: None, warning: None }
+        .draw(&Theme::ALUNA_PANEL, 1.25, 520.0);
+    let side = text.height.max(64);
+    let width = side + text.width;
+    let mut pixels = vec![[0u8; 3]; (width * side) as usize];
+    let mut alpha = vec![0u8; (width * side) as usize];
+    let at = (id.saturating_sub(1) as usize).min(53) * 64 * 64 * 3;
+    for y in 0..side {
+        for x in 0..width {
+            let to = (y * width + x) as usize;
+            if x < side {
+                let from = at + ((y * 64 / side) * 64 + x * 64 / side) as usize * 3;
+                pixels[to] = [ICONS[from], ICONS[from + 1], ICONS[from + 2]];
+                alpha[to] = 255;
+            } else if y < text.height {
+                let from = (y * text.width + x - side) as usize;
+                pixels[to] = text.pixels[from];
+                alpha[to] = text.alpha[from];
+            }
+        }
+    }
+    let picture = Picture { width, height: side, pixels, alpha, corner: 0 };
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    *TROPHY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Trophy { picture, until, ready: None });
+}
+
 /// Back is a render target throughout. Keep the submitted batch until
 /// the list retires. Unsupported targets or a refused PSO skip the overlay.
 pub(crate) fn record(
@@ -275,6 +317,33 @@ pub(crate) fn record(
             Place::Alert => {}
         }
         batch.panels.push((panel, first));
+    }
+    let mut trophy = TROPHY.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(t) = trophy.as_mut().filter(|t| !menu && std::time::Instant::now() < t.until) {
+        static POOL: std::sync::LazyLock<Arc<Mutex<Pool>>> = std::sync::LazyLock::new(Default::default);
+        if t.ready.as_ref().is_none_or(|(size, _)| *size != (width, height)) {
+            let fit = Fit {
+                x: width.saturating_sub(t.picture.width) / 2,
+                y: height.saturating_sub(t.picture.height + height / 12),
+                scale: 1.0,
+                most: 520.0,
+            };
+            let output = Output::new(Place::Top, (width, height));
+            t.ready = prepare(host, &POOL, output, &t.picture, fit).map(|p| ((width, height), p));
+        }
+        if let Some((_, panel)) = &t.ready
+            && let Some(first) = panel.upload.begin()
+        {
+            if batch.panels.is_empty() {
+                pass.begin(list, host.rtv(0, Some(back), None), &pipeline);
+            }
+            if first {
+                panel.copy(list);
+            }
+            let f = panel.footprint.Footprint;
+            panel.buffer.as_ref().unwrap().view.draw(list, panel.fit, (f.Width, f.Height), format, white);
+            batch.panels.push((panel.clone(), first));
+        }
     }
     (!batch.panels.is_empty()).then_some(batch)
 }

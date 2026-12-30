@@ -317,7 +317,19 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
 }
 
 pub fn check() -> Result<UpdateInfo> {
-    history::release(None)
+    // ALUNA has no update server of its own; the upstream one would replace it.
+    Ok(UpdateInfo {
+        current_version: "0.4".into(),
+        latest_version: "0.4".into(),
+        update_available: false,
+        release_name: "ALUNA 0.4".into(),
+        release_url: RELEASE_PAGE.into(),
+        notes: String::new(),
+        asset_url: None,
+        asset_size: None,
+        checksums_url: None,
+        source: String::new(),
+    })
 }
 
 fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, bytes: u64, total: Option<u64>) {

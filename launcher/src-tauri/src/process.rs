@@ -32,6 +32,7 @@ pub(crate) use environment::dry_check;
 pub(crate) use environment::is_managed_larp_env;
 pub(crate) use environment::LAUNCH_RT;
 use environment::*;
+pub(crate) use environment::default_mods;
 mod evidence;
 use evidence::*;
 mod gpu_details;
@@ -116,6 +117,19 @@ mod tests_preparation;
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests_linux;
+
+/// The classic Play command and ALUNA's folder, for ALUNA Native to take its
+/// settings from. Nothing is written or started.
+pub(crate) fn native_plan(mut config: Config) -> Result<(Command, PathBuf)> {
+    config.launch.compat = String::new();
+    config.validate()?;
+    let ctx = LaunchContext::new(&mut config, Kind::Play)?;
+    let root = runtime_dir(&config.paths.larp_exe)?;
+    configure_for_vendor(&mut config, Kind::Play, crate::hardware::detect().vendor_id)?;
+    let display = crate::displays::output(&config);
+    let child = build(&ctx, &config, &root, Kind::Play, None, false, display)?;
+    Ok((child, root))
+}
 
 /// The Play command for a VIrage benchmark: the same environment and core
 /// arguments as Play, without saving settings or reserving the runner.

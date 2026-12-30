@@ -52,4 +52,3 @@
 @keyframes al-up{from{opacity:0;translate:0 30px}}
 @keyframes al-fill{to{width:100%}}
 @keyframes al-count{to{--al-n:100}}
-@media(prefers-reduced-motion:reduce){.al *{animation:none!important}.al-flare,.al-sparks,.al-panel,.al-logo,.al-police{display:none}}

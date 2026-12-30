@@ -63,6 +63,11 @@ fn parse_value(def: &title::Setting, value: &str) -> Option<&'static str> {
     def.choice_index(value).map(|i| def.choices[i].text)
 }
 
+/// Whether `key` is a row of the launcher's settings page kept in `settings.ini`.
+pub(crate) fn is_launcher_key(key: &str) -> bool {
+    launcher_settings().any(|def| !def.at_launch() && def.key == key)
+}
+
 pub(crate) fn parse(text: &str) -> Values {
     let mut values = Values::new();
     for (key, value) in text
